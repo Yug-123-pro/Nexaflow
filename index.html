@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexaFlow — AI Workflow Automation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bg: '#08090d',
+                        surface: '#11131a',
+                        card: '#171a24',
+                        border: '#252836',
+                        txt: '#e4e4ed',
+                        muted: '#71718a',
+                        accent: '#f0a500',
+                        secondary: '#00d4aa',
+                    },
+                    fontFamily: {
+                        display: ['Syne', 'sans-serif'],
+                        body: ['Space Grotesk', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        html{scroll-behavior:smooth}
+        body{font-family:'Space Grotesk',sans-serif;background:#08090d;color:#e4e4ed;overflow-x:hidden;min-height:100vh}
+        ::selection{background:rgba(240,165,0,0.3);color:#fff}
+        ::-webkit-scrollbar{width:6px}
+        ::-webkit-scrollbar-track{background:#08090d}
+        ::-webkit-scrollbar-thumb{background:#252836;border-radius:3px}
+        ::-webkit-scrollbar-thumb:hover{background:#f0a500}
+
+        .orb{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0}
+        .orb-1{width:500px;height:500px;background:rgba(240,165,0,0.12);top:-100px;left:-100px;animation:orbFloat1 25s ease-in-out infinite}
+        .orb-2{width:400px;height:400px;background:rgba(0,212,170,0.08);bottom:-50px;right:-100px;animation:orbFloat2 30s ease-in-out infinite}
+        .orb-3{width:300px;height:300px;background:rgba(240,165,0,0.06);top:50%;left:50%;animation:orbFloat3 20s ease-in-out infinite}
+        @keyframes orbFloat1{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(100px,80px) scale(1.1)}66%{transform:translate(-50px,120px) scale(0.9)}}
+        @keyframes orbFloat2{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(-80px,-60px) scale(1.15)}66%{transform:translate(60px,-100px) scale(0.85)}}
+        @keyframes orbFloat3{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-30%,-70%) scale(1.2)}}
+
+        .page-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#f0a500,#d48f00);z-index:1000;transform:scaleX(0);transform-origin:right;pointer-events:none}
+        .page-overlay.sweep-in{animation:sweepIn 0.5s cubic-bezier(0.77,0,0.175,1) forwards}
+        .page-overlay.sweep-out{animation:sweepOut 0.5s cubic-bezier(0.77,0,0.175,1) forwards}
+        @keyframes sweepIn{from{transform:scaleX(0);transform-origin:right}to{transform:scaleX(1);transform-origin:right}}
+        @keyframes sweepOut{from{transform:scaleX(1);transform-origin:left}to{transform:scaleX(0);transform-origin:left}}
+
+        .page-section{display:none;opacity:0;transform:translateY(20px);transition:opacity 0.6s ease,transform 0.6s ease;min-height:100vh;position:relative;z-index:1}
+        .page-section.active{display:block}
+        .page-section.visible{opacity:1;transform:translateY(0)}
+
+        .nav-glass{background:rgba(8,9,13,0.7);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid rgba(37,40,54,0.5)}
+        .nav-link{position:relative;color:#71718a;transition:color 0.3s ease;font-weight:500;font-size:0.9rem;letter-spacing:0.02em}
+        .nav-link:hover,.nav-link.active-link{color:#f0a500}
+        .nav-link::after{content:'';position:absolute;bottom:-4px;left:0;width:0;height:2px;background:#f0a500;transition:width 0.3s ease;border-radius:1px}
+        .nav-link:hover::after,.nav-link.active-link::after{width:100%}
+        .nav-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;color:#f0a500;letter-spacing:-0.02em;display:flex;align-items:center;gap:10px}
+        .nav-logo span{color:#e4e4ed}
+        .nav-logo svg{flex-shrink:0}
+
+        /* Decreased Hero Title Size */
+        .hero-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(2.5rem, 5vw, 4.5rem);line-height:1;letter-spacing:-0.03em}
+        .hero-title .accent-word{background:linear-gradient(135deg,#f0a500,#ffcc40);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .hero-subtitle{font-size:clamp(1rem,2vw,1.35rem);color:#71718a;font-weight:300;line-height:1.6;max-width:540px}
+
+        .btn-primary{background:linear-gradient(135deg,#f0a500,#d48f00);color:#08090d;font-weight:700;font-family:'Space Grotesk',sans-serif;padding:14px 36px;border-radius:10px;border:none;cursor:pointer;font-size:1rem;transition:transform 0.2s ease,box-shadow 0.3s ease;box-shadow:0 4px 25px rgba(240,165,0,0.25)}
+        .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 35px rgba(240,165,0,0.4)}
+        .btn-primary:active{transform:translateY(0)}
+        .btn-primary:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none}
+        .btn-secondary{background:transparent;color:#e4e4ed;font-weight:600;font-family:'Space Grotesk',sans-serif;padding:14px 36px;border-radius:10px;border:1px solid #252836;cursor:pointer;font-size:1rem;transition:border-color 0.3s ease,color 0.3s ease,background 0.3s ease}
+        .btn-secondary:hover{border-color:#f0a500;color:#f0a500;background:rgba(240,165,0,0.05)}
+
+        .glass-card{background:rgba(17,19,26,0.6);backdrop-filter:blur(10px);border:1px solid rgba(37,40,54,0.6);border-radius:16px;transition:transform 0.3s ease,border-color 0.3s ease,box-shadow 0.3s ease}
+        .glass-card:hover{transform:translateY(-4px);border-color:rgba(240,165,0,0.3);box-shadow:0 8px 40px rgba(240,165,0,0.08)}
+
+        .feature-icon{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;background:rgba(240,165,0,0.1);color:#f0a500;margin-bottom:1.25rem;transition:background 0.3s ease}
+        .glass-card:hover .feature-icon{background:rgba(240,165,0,0.18)}
+
+        .stat-number{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(2.5rem,5vw,3.5rem);background:linear-gradient(135deg,#f0a500,#ffcc40);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+
+        .form-input{width:100%;background:rgba(17,19,26,0.8);border:1px solid #252836;border-radius:10px;padding:14px 18px;color:#e4e4ed;font-family:'Space Grotesk',sans-serif;font-size:0.95rem;outline:none;transition:border-color 0.3s ease,box-shadow 0.3s ease}
+        .form-input:focus{border-color:#f0a500;box-shadow:0 0 0 3px rgba(240,165,0,0.1)}
+        .form-input::placeholder{color:#4a4a5e}
+        .form-input.error{border-color:#ef4444}
+        .form-label{display:block;font-weight:600;font-size:0.85rem;color:#b0b0c4;margin-bottom:8px;letter-spacing:0.03em}
+        .error-text{color:#ef4444;font-size:0.8rem;margin-top:6px;display:none}
+        .error-text.show{display:block}
+
+        .radio-group label{display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px 18px;border-radius:10px;border:1px solid #252836;background:rgba(17,19,26,0.5);transition:border-color 0.3s ease,background 0.3s ease;font-size:0.95rem}
+        .radio-group label:hover{border-color:#3a3d4e}
+        .radio-group input[type="radio"]{appearance:none;width:20px;height:20px;border:2px solid #3a3d4e;border-radius:50%;position:relative;cursor:pointer;transition:border-color 0.3s ease;flex-shrink:0}
+        .radio-group input[type="radio"]:checked{border-color:#f0a500}
+        .radio-group input[type="radio"]:checked::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;background:#f0a500}
+        .radio-group label:has(input:checked){border-color:rgba(240,165,0,0.4);background:rgba(240,165,0,0.05)}
+
+        .section-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(2rem,4vw,3rem);letter-spacing:-0.02em}
+        .section-subtitle{color:#71718a;font-size:1.1rem;max-width:500px;font-weight:300}
+
+        .particle{position:fixed;width:2px;height:2px;background:rgba(240,165,0,0.4);border-radius:50%;pointer-events:none;z-index:0;animation:particleFloat linear infinite}
+        @keyframes particleFloat{0%{transform:translateY(100vh) rotate(0deg);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(-10vh) rotate(720deg);opacity:0}}
+
+        .reveal{opacity:0;transform:translateY(40px);transition:opacity 0.7s ease,transform 0.7s ease}
+        .reveal.revealed{opacity:1;transform:translateY(0)}
+
+        .grid-pattern{background-image:linear-gradient(rgba(37,40,54,0.3) 1px,transparent 1px),linear-gradient(90deg,rgba(37,40,54,0.3) 1px,transparent 1px);background-size:60px 60px}
+        .footer-gradient{background:linear-gradient(180deg,transparent 0%,rgba(240,165,0,0.03) 100%)}
+        .glow-line{height:2px;background:linear-gradient(90deg,transparent,#f0a500,transparent);border-radius:1px}
+        .step-connector{width:60px;height:2px;background:linear-gradient(90deg,#252836,#f0a500,#252836)}
+
+        .spinner{width:40px;height:40px;border:3px solid #252836;border-top:3px solid #00d4aa;border-radius:50%;animation:spin 0.8s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        .success-check{width:72px;height:72px;border-radius:50%;background:rgba(0,212,170,0.1);border:2px solid #00d4aa;display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:#00d4aa;animation:successPop 0.5s cubic-bezier(0.175,0.885,0.32,1.275) forwards}
+        @keyframes successPop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+        .success-fade-in{animation:successFade 0.6s ease 0.3s forwards;opacity:0}
+        @keyframes successFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+        .entry-card{background:rgba(17,19,26,0.5);border:1px solid rgba(37,40,54,0.5);border-radius:12px;padding:20px 24px;animation:entrySlideIn 0.4s ease forwards}
+        @keyframes entrySlideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+        .entry-label{font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#71718a;margin-bottom:4px}
+        .entry-value{font-size:0.95rem;color:#e4e4ed;word-break:break-word}
+
+        .confetti-dot{position:absolute;width:6px;height:6px;border-radius:50%;pointer-events:none}
+
+        .filter-pill{padding:8px 18px;border-radius:8px;border:1px solid #252836;background:transparent;color:#71718a;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:0.85rem;font-weight:500;transition:all 0.3s ease;white-space:nowrap}
+        .filter-pill:hover{border-color:#3a3d4e;color:#b0b0c4}
+        .filter-pill.active{border-color:#00d4aa;background:rgba(0,212,170,0.08);color:#00d4aa}
+
+        .mobile-menu{display:none;position:fixed;inset:0;background:rgba(8,9,13,0.95);backdrop-filter:blur(20px);z-index:999;flex-direction:column;align-items:center;justify-content:center;gap:2rem}
+        .mobile-menu.open{display:flex}
+        .mobile-menu .nav-link{font-size:1.5rem}
+
+        /* Image Styles */
+        .img-showcase{border-radius:16px;overflow:hidden;position:relative}
+        .img-showcase img{width:100%;height:100%;object-fit:cover;transition:transform 0.6s ease}
+        .img-showcase:hover img{transform:scale(1.04)}
+        .img-overlay{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(8,9,13,0.85) 100%)}
+        .img-step{width:100%;height:180px;border-radius:12px;overflow:hidden;margin-bottom:1.25rem}
+        .img-step img{width:100%;height:100%;object-fit:cover;transition:transform 0.5s ease}
+        .glass-card:hover .img-step img{transform:scale(1.06)}
+        .img-mission{width:100%;height:220px;border-radius:12px;overflow:hidden;margin-bottom:1.5rem;position:relative}
+        .img-mission img{width:100%;height:100%;object-fit:cover}
+        .img-mission::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(8,9,13,0.7) 100%)}
+
+        .hero-bg-img{position:absolute;inset:0;z-index:0;overflow:hidden}
+        .hero-bg-img img{width:100%;height:100%;object-fit:cover;opacity:0.07}
+        .hero-bg-img::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,9,13,0.95) 0%,rgba(8,9,13,0.7) 50%,rgba(8,9,13,0.95) 100%)}
+
+        .cta-bg{position:relative;overflow:hidden;border-radius:20px}
+        .cta-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.15}
+        .cta-bg::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(8,9,13,0.9),rgba(8,9,13,0.7));z-index:1}
+        .cta-bg>div{position:relative;z-index:2}
+
+        .logo-strip{display:flex;align-items:center;gap:40px;opacity:0.3;filter:grayscale(1);transition:opacity 0.3s ease}
+        .logo-strip:hover{opacity:0.6}
+        .logo-strip img{height:28px}
+
+        /* News Cards */
+        .news-card{background:rgba(17,19,26,0.7);border:1px solid #252836;border-radius:14px;padding:24px;transition:transform 0.3s ease,border-color 0.3s ease,box-shadow 0.3s ease;display:flex;flex-direction:column;gap:12px}
+        .news-card:hover{transform:translateY(-3px);border-color:rgba(0,212,170,0.3);box-shadow:0 6px 30px rgba(0,212,170,0.06)}
+        .news-tag{display:inline-block;padding:4px 12px;border-radius:6px;font-size:0.75rem;font-weight:600;letter-spacing:0.03em;text-transform:uppercase}
+
+        @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important}}
+        @media(max-width:768px){
+            .desktop-nav{display:none}
+            .hamburger{display:flex !important}
+            .step-connector{display:none}
+            .img-step{height:140px}
+            .img-mission{height:160px}
+            .logo-strip{gap:24px;flex-wrap:wrap;justify-content:center}
+            .logo-strip img{height:22px}
+        }
+        @media(min-width:769px){.hamburger{display:none !important}.mobile-menu{display:none !important}}
+    </style>
+</head>
+<body class="font-body">
+
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div id="particles"></div>
+    <div class="page-overlay" id="pageOverlay"></div>
+
+    <!-- Navigation -->
+    <nav class="nav-glass fixed top-0 left-0 right-0 z-50 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <!-- Added App Logo -->
+            <a href="#home" class="nav-logo" onclick="navigateTo('home')">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 28V4L28 28V4" stroke="#f0a500" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Nexa<span>Flow</span>
+            </a>
+            <div class="desktop-nav flex items-center gap-8">
+                <a href="#home" class="nav-link active-link" data-page="home" onclick="navigateTo('home')">Home</a>
+                <a href="#contact" class="nav-link" data-page="contact" onclick="navigateTo('contact')">Contact</a>
+                <a href="#waitlist" class="nav-link" data-page="waitlist" onclick="navigateTo('waitlist')">Waitlist</a>
+                <a href="#techpulse" class="nav-link" data-page="techpulse" onclick="navigateTo('techpulse')">Tech Pulse</a>
+                <button id="navAuthBtn" onclick="openAuthModal()" class="btn-primary" style="padding:9px 22px;font-size:0.88rem;">Login</button>
+                <div id="navUserInfo" style="display:none;align-items:center;gap:10px;"><span id="navUserName" style="color:#e4e4ed;font-size:0.9rem;font-weight:600;"></span><button onclick="handleLogout()" class="btn-secondary" style="padding:7px 16px;font-size:0.85rem;">Logout</button></div>
+            </div>
+            <button class="hamburger flex-col gap-1.5 cursor-pointer bg-transparent border-none p-2" onclick="toggleMobileMenu()" aria-label="Toggle menu" style="display:none;">
+                <span class="block w-6 h-0.5 bg-txt transition-all"></span>
+                <span class="block w-6 h-0.5 bg-txt transition-all"></span>
+                <span class="block w-4 h-0.5 bg-txt transition-all"></span>
+            </button>
+        </div>
+    </nav>
+
+    <div class="mobile-menu" id="mobileMenu">
+        <a href="#home" class="nav-link" onclick="navigateTo('home');toggleMobileMenu();">Home</a>
+        <a href="#contact" class="nav-link" onclick="navigateTo('contact');toggleMobileMenu();">Contact</a>
+        <a href="#waitlist" class="nav-link" onclick="navigateTo('waitlist');toggleMobileMenu();">Waitlist</a>
+        <a href="#techpulse" class="nav-link" onclick="navigateTo('techpulse');toggleMobileMenu();">Tech Pulse</a>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--                  HOME PAGE                      -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <section class="page-section active visible" id="page-home">
+        <div class="min-h-screen flex items-center relative grid-pattern">
+            <div class="hero-bg-img"><img src="https://picsum.photos/seed/nexahero/1920/1080.jpg" alt=""></div>
+            <div class="max-w-7xl mx-auto px-6 pt-24 pb-16 w-full relative z-10">
+                <!-- Changed grid layout to 5 cols for better side-by-side fit -->
+                <div class="grid lg:grid-cols-5 gap-8 lg:gap-12 items-center">
+                    <div class="lg:col-span-3">
+                        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-border bg-surface/50 text-sm text-muted mb-8"><span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span> Now in Early Access</div>
+                        <h1 class="hero-title mb-6">Build Faster.<br><span class="accent-word">Ship Smarter.</span></h1>
+                        <p class="hero-subtitle mb-10">NexaFlow is the AI-powered workflow engine that learns how your team works — then automates the repetitive parts so you can focus on what actually matters.</p>
+                        <div class="flex flex-wrap gap-4">
+                            <button class="btn-primary" onclick="navigateTo('waitlist')">Join the Waitlist</button>
+                            <button class="btn-secondary" onclick="document.getElementById('features-section').scrollIntoView({behavior:'smooth'})">See How It Works</button>
+                        </div>
+                        <div class="flex items-center gap-6 mt-10 text-sm text-muted">
+                            <div class="flex items-center gap-2"><i class="fa-solid fa-shield-halved text-secondary"></i> SOC 2 Compliant</div>
+                            <div class="flex items-center gap-2"><i class="fa-solid fa-bolt text-accent"></i> 10x Faster Deploys</div>
+                            <div class="flex items-center gap-2"><i class="fa-solid fa-lock text-secondary"></i> End-to-End Encrypted</div>
+                        </div>
+                    </div>
+                    <!-- Dashboard prototype moved exactly beside text -->
+                    <div class="lg:col-span-2 relative">
+                        <div class="glass-card p-6 relative overflow-hidden">
+                            <div class="flex items-center gap-2 mb-5"><span class="w-3 h-3 rounded-full bg-red-500/70"></span><span class="w-3 h-3 rounded-full bg-yellow-500/70"></span><span class="w-3 h-3 rounded-full bg-green-500/70"></span><span class="text-xs text-muted ml-3 font-mono">nexaflow-dashboard</span></div>
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-3 p-3 rounded-lg bg-bg/50"><div class="w-8 h-8 rounded-lg bg-accent/20 flex items-center justify-center text-accent text-sm"><i class="fa-solid fa-code-branch"></i></div><div class="flex-1"><div class="text-sm font-semibold">Pipeline #4821</div><div class="text-xs text-muted">Auto-deploy to staging</div></div><span class="text-xs px-2 py-1 rounded bg-secondary/10 text-secondary font-semibold">Running</span></div>
+                                <div class="flex items-center gap-3 p-3 rounded-lg bg-bg/50"><div class="w-8 h-8 rounded-lg bg-secondary/20 flex items-center justify-center text-secondary text-sm"><i class="fa-solid fa-vial"></i></div><div class="flex-1"><div class="text-sm font-semibold">Test Suite — API</div><div class="text-xs text-muted">142/142 passed</div></div><span class="text-xs px-2 py-1 rounded bg-green-500/10 text-green-400 font-semibold">Passed</span></div>
+                                <div class="flex items-center gap-3 p-3 rounded-lg bg-bg/50"><div class="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center text-purple-400 text-sm"><i class="fa-solid fa-robot"></i></div><div class="flex-1"><div class="text-sm font-semibold">AI Optimization</div><div class="text-xs text-muted">Reduced build time by 37%</div></div><span class="text-xs px-2 py-1 rounded bg-accent/10 text-accent font-semibold">Complete</span></div>
+                                <div class="flex items-center gap-3 p-3 rounded-lg bg-bg/50"><div class="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center text-blue-400 text-sm"><i class="fa-solid fa-chart-line"></i></div><div class="flex-1"><div class="text-sm font-semibold">Performance Metrics</div><div class="text-xs text-muted">99.97% uptime this month</div></div><span class="text-xs px-2 py-1 rounded bg-green-500/10 text-green-400 font-semibold">Healthy</span></div>
+                            </div>
+                            <div class="absolute -top-20 -right-20 w-40 h-40 bg-accent/10 rounded-full blur-3xl pointer-events-none"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trusted By -->
+        <div class="py-14 border-b border-border/30">
+            <div class="max-w-7xl mx-auto px-6">
+                <p class="text-center text-xs text-muted tracking-widest uppercase mb-8">Trusted by teams at</p>
+                <div class="logo-strip justify-center flex-wrap">
+                    <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/github.svg" alt="GitHub" style="filter:brightness(0) invert(0.5);">
+                    <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/stripe.svg" alt="Stripe" style="filter:brightness(0) invert(0.5);">
+                    <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/spotify.svg" alt="Spotify" style="filter:brightness(0) invert(0.5);">
+                    <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/slack.svg" alt="Slack" style="filter:brightness(0) invert(0.5);">
+                    <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/figma.svg" alt="Figma" style="filter:brightness(0) invert(0.5);">
+                    <img src="https://cdn.jsdelivr.net/gh/simple-icons/simple-icons/icons/notion.svg" alt="Notion" style="filter:brightness(0) invert(0.5);">
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="py-20 border-b border-border/30">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+                    <div class="reveal"><div class="stat-number">12K+</div><div class="text-muted text-sm mt-2">Waitlist Signups</div></div>
+                    <div class="reveal"><div class="stat-number">3.2M</div><div class="text-muted text-sm mt-2">Workflows Automated</div></div>
+                    <div class="reveal"><div class="stat-number">98%</div><div class="text-muted text-sm mt-2">Customer Satisfaction</div></div>
+                    <div class="reveal"><div class="stat-number">140+</div><div class="text-muted text-sm mt-2">Integrations</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Showcase -->
+        <div class="py-20">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="img-showcase reveal" style="height:400px;">
+                    <img src="2.jpg" alt="NexaFlow platform overview">
+                    <div class="img-overlay"></div>
+                    <div class="absolute bottom-8 left-8 z-10">
+                        <span class="text-xs font-semibold tracking-widest uppercase text-accent">Platform Preview</span>
+                        <h3 class="font-display font-bold text-2xl mt-2">One Dashboard. Every Workflow.</h3>
+                        <p class="text-muted text-sm mt-1 max-w-md">Monitor, manage, and optimize all your automated pipelines from a single unified interface.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div id="features-section" class="py-24 bg-surface/30">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="text-center mb-16 reveal"><div class="text-accent text-sm font-semibold tracking-widest uppercase mb-4">Features</div><h2 class="section-title mb-4">Everything You Need to Move Faster</h2><p class="section-subtitle mx-auto">NexaFlow combines intelligent automation with deep integration capabilities, giving your team superpowers without the complexity.</p></div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="glass-card p-8 reveal"><div class="img-step"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQyQ5JKfal2eZZjmqU8g8hn8t08d6J63UYKww&s" alt="AI Engine"></div><div class="feature-icon"><i class="fa-solid fa-brain"></i></div><h3 class="text-lg font-bold mb-3 font-display">Adaptive AI Engine</h3><p class="text-muted text-sm leading-relaxed">Learns your team's unique patterns and suggests automations that actually make sense for your workflow, not generic templates.</p></div>
+                    <div class="glass-card p-8 reveal"><div class="img-step"><img src="1.jpg" alt="Integrations"></div><div class="feature-icon"><i class="fa-solid fa-plug"></i></div><h3 class="text-lg font-bold mb-3 font-display">140+ Integrations</h3><p class="text-muted text-sm leading-relaxed">Connect GitHub, Slack, Jira, Notion, AWS, and every tool your team already uses — no migration required, no disruption.</p></div>
+                    <div class="glass-card p-8 reveal"><div class="img-step"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRidIch_U7_jWBkgecLZZj6HW4JWN5CRN1bAw&s" alt="Monitoring"></div><div class="feature-icon"><i class="fa-solid fa-gauge-high"></i></div><h3 class="text-lg font-bold mb-3 font-display">Real-Time Monitoring</h3><p class="text-muted text-sm leading-relaxed">Live dashboards, instant alerts, and deep performance insights so you always know exactly what's happening across your pipelines.</p></div>
+                    <div class="glass-card p-8 reveal"><div class="img-step"><img src="https://iconoutlook.com/wp-content/uploads/2021/07/IronNet-Launches-New-Enterprise-Security-Program-Review.jpg" alt="Security"></div><div class="feature-icon"><i class="fa-solid fa-shield-halved"></i></div><h3 class="text-lg font-bold mb-3 font-display">Enterprise Security</h3><p class="text-muted text-sm leading-relaxed">SOC 2 Type II certified, end-to-end encryption, role-based access control, and audit logs for every action taken.</p></div>
+                    <div class="glass-card p-8 reveal"><div class="img-step"><img src="3.jpg" alt="Pipeline Builder"></div><div class="feature-icon"><i class="fa-solid fa-code-branch"></i></div><h3 class="text-lg font-bold mb-3 font-display">Visual Pipeline Builder</h3><p class="text-muted text-sm leading-relaxed">Drag-and-drop workflow creation with conditional logic, parallel execution, and rollback support. No scripting needed.</p></div>
+                    <div class="glass-card p-8 reveal"><div class="img-step"><img src="https://kissflow.com/hubfs/What-is-Collaboration-768x407.jpg" alt="Collaboration"></div><div class="feature-icon"><i class="fa-solid fa-users"></i></div><h3 class="text-lg font-bold mb-3 font-display">Team Collaboration</h3><p class="text-muted text-sm leading-relaxed">Shared workspaces, inline commenting, approval flows, and real-time co-editing keep everyone aligned and moving forward.</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- How It Works -->
+        <div class="py-24">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="text-center mb-16 reveal"><div class="text-accent text-sm font-semibold tracking-widest uppercase mb-4">How It Works</div><h2 class="section-title mb-4">Three Steps to Automation</h2><p class="section-subtitle mx-auto">Getting started takes minutes, not weeks. Our AI handles the heavy lifting from day one.</p></div>
+                <div class="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-4">
+                    <div class="glass-card overflow-hidden max-w-xs reveal" style="padding:0;">
+                        <div class="img-step" style="height:160px;border-radius:0;margin-bottom:0;"><img src="https://www.superchat.com/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fhero-bg.bf4cf549.png&w=3840&q=75" alt="Connect tools"></div>
+                        <div class="p-6 text-center"><div class="w-14 h-14 rounded-full bg-accent/10 text-accent font-display font-bold text-xl flex items-center justify-center mx-auto mb-5">1</div><h3 class="font-bold text-lg mb-2 font-display">Connect Your Tools</h3><p class="text-muted text-sm">Link your existing stack in one click. GitHub, Slack, AWS, and 140+ more — all native.</p></div>
+                    </div>
+                    <div class="step-connector hidden md:block"></div>
+                    <div class="glass-card overflow-hidden max-w-xs reveal" style="padding:0;">
+                        <div class="img-step" style="height:160px;border-radius:0;margin-bottom:0;"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSdATKY8gLT6sM5ANJdHOAfFzfz0nY-jEnk0w&s" alt="AI learns"></div>
+                        <div class="p-6 text-center"><div class="w-14 h-14 rounded-full bg-accent/10 text-accent font-display font-bold text-xl flex items-center justify-center mx-auto mb-5">2</div><h3 class="font-bold text-lg mb-2 font-display">Let AI Learn</h3><p class="text-muted text-sm">NexaFlow observes your patterns for 48 hours, then suggests high-impact automations tailored to your team.</p></div>
+                    </div>
+                    <div class="step-connector hidden md:block"></div>
+                    <div class="glass-card overflow-hidden max-w-xs reveal" style="padding:0;">
+                        <div class="img-step" style="height:160px;border-radius:0;margin-bottom:0;"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSp44v368hVijbzBR_5DBhmYNGdNpaXjxHcyA&s" alt="Automate and scale"></div>
+                        <div class="p-6 text-center"><div class="w-14 h-14 rounded-full bg-accent/10 text-accent font-display font-bold text-xl flex items-center justify-center mx-auto mb-5">3</div><h3 class="font-bold text-lg mb-2 font-display">Automate and Scale</h3><p class="text-muted text-sm">Activate suggestions, build custom flows, and watch your team reclaim hours every single week.</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mission & Vision -->
+        <div class="py-24 bg-surface/30">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="grid md:grid-cols-2 gap-12">
+                    <div class="glass-card p-10 reveal relative overflow-hidden">
+                        <div class="img-mission"><img src="4.jpg" alt="Our Mission"></div>
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-accent to-transparent"></div>
+                        <div class="text-accent text-sm font-semibold tracking-widest uppercase mb-4">Our Mission</div>
+                        <h3 class="section-title text-2xl mb-4">Eliminate Busywork</h3>
+                        <p class="text-muted leading-relaxed">We believe the best work happens when people are free to think, create, and solve meaningful problems. Our mission is to eliminate every repetitive, soul-draining task from the modern workplace — so teams can focus on what truly matters.</p>
+                    </div>
+                    <div class="glass-card p-10 reveal relative overflow-hidden">
+                        <div class="img-mission"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRWawYwwyDys0Oo0oXEGd--Tz-as6Jgu5hFLg&s" alt="Our Vision"></div>
+                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-secondary to-transparent"></div>
+                        <div class="text-secondary text-sm font-semibold tracking-widest uppercase mb-4">Our Vision</div>
+                        <h3 class="section-title text-2xl mb-4">Peak Creative Potential</h3>
+                        <p class="text-muted leading-relaxed">A world where every team operates at peak creative potential, unburdened by repetitive tasks. Where workflow automation isn't a tool you configure, but an intelligent partner that anticipates your needs and acts on your behalf — reliably, securely, invisibly.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Testimonials -->
+        <div class="py-24">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="text-center mb-16 reveal"><div class="text-accent text-sm font-semibold tracking-widest uppercase mb-4">Testimonials</div><h2 class="section-title mb-4">Trusted by Forward-Thinking Teams</h2></div>
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="glass-card p-8 reveal"><div class="flex items-center gap-1 text-accent text-sm mb-4"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div><p class="text-muted text-sm leading-relaxed mb-6">"NexaFlow cut our deployment cycle from 4 hours to 20 minutes. The AI suggestions are genuinely useful — it's like having a senior DevOps engineer watching over everything."</p><div class="flex items-center gap-3"><img src="https://picsum.photos/seed/sarah101/48/48.jpg" class="w-11 h-11 rounded-full border-2 border-border" alt="Sarah Chen"><div><div class="text-sm font-semibold">Sarah Chen</div><div class="text-xs text-muted">VP of Engineering, Meridian Labs</div></div></div></div>
+                    <div class="glass-card p-8 reveal"><div class="flex items-center gap-1 text-accent text-sm mb-4"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div><p class="text-muted text-sm leading-relaxed mb-6">"We automated 73% of our QA pipeline in the first month. The visual builder is intuitive enough that our product managers now create their own workflows."</p><div class="flex items-center gap-3"><img src="https://picsum.photos/seed/marcus202/48/48.jpg" class="w-11 h-11 rounded-full border-2 border-border" alt="Marcus Rivera"><div><div class="text-sm font-semibold">Marcus Rivera</div><div class="text-xs text-muted">CTO, Aether Systems</div></div></div></div>
+                    <div class="glass-card p-8 reveal"><div class="flex items-center gap-1 text-accent text-sm mb-4"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i></div><p class="text-muted text-sm leading-relaxed mb-6">"The security compliance automation alone justified the switch. NexaFlow generates audit trails automatically — our SOC 2 review took half the time this year."</p><div class="flex items-center gap-3"><img src="https://picsum.photos/seed/priya303/48/48.jpg" class="w-11 h-11 rounded-full border-2 border-border" alt="Priya Sharma"><div><div class="text-sm font-semibold">Priya Sharma</div><div class="text-xs text-muted">Head of Security, NovaTech</div></div></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CTA -->
+        <div class="py-24">
+            <div class="max-w-4xl mx-auto px-6">
+                <div class="cta-bg py-16 px-8 md:px-16 text-center reveal">
+                    <img src="https://picsum.photos/seed/ctabg5/1200/500.jpg" alt="">
+                    <div><h2 class="section-title mb-6">Ready to Reclaim Your Team's Time?</h2><p class="text-muted mb-10 text-lg">Join 12,000+ teams already on the NexaFlow waitlist. Early access spots are limited.</p><button class="btn-primary text-lg px-10 py-4" onclick="navigateTo('waitlist')">Get Early Access</button></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer-gradient border-t border-border/30 py-12">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="grid md:grid-cols-4 gap-8">
+                    <div>
+                        <div class="nav-logo text-xl mb-4">
+                            <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 28V4L28 28V4" stroke="#f0a500" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            Nexa<span>Flow</span>
+                        </div>
+                        <p class="text-muted text-sm leading-relaxed">AI-powered workflow automation for teams that refuse to waste time.</p>
+                    </div>
+                    <div><div class="font-semibold text-sm mb-4 text-txt">Product</div><div class="space-y-2 text-sm text-muted"><div class="cursor-pointer hover:text-accent transition-colors">Features</div><div class="cursor-pointer hover:text-accent transition-colors">Integrations</div><div class="cursor-pointer hover:text-accent transition-colors">Pricing</div><div class="cursor-pointer hover:text-accent transition-colors">Changelog</div></div></div>
+                    <div><div class="font-semibold text-sm mb-4 text-txt">Company</div><div class="space-y-2 text-sm text-muted"><div class="cursor-pointer hover:text-accent transition-colors">About</div><div class="cursor-pointer hover:text-accent transition-colors">Careers</div><div class="cursor-pointer hover:text-accent transition-colors">Blog</div><div class="cursor-pointer hover:text-accent transition-colors">Press</div></div></div>
+                    <div><div class="font-semibold text-sm mb-4 text-txt">Connect</div><div class="flex gap-4 text-muted"><a href="#" class="hover:text-accent transition-colors" aria-label="Twitter"><i class="fa-brands fa-x-twitter text-lg"></i></a><a href="#" class="hover:text-accent transition-colors" aria-label="GitHub"><i class="fa-brands fa-github text-lg"></i></a><a href="#" class="hover:text-accent transition-colors" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in text-lg"></i></a><a href="#" class="hover:text-accent transition-colors" aria-label="Discord"><i class="fa-brands fa-discord text-lg"></i></a></div></div>
+                </div>
+                <div class="glow-line my-8"></div>
+                <div class="text-center text-xs text-muted">&copy; 2025 NexaFlow Inc. All rights reserved.</div>
+            </div>
+        </footer>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--                 CONTACT PAGE                    -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <section class="page-section" id="page-contact">
+        <div class="min-h-screen flex items-start pt-28 pb-16">
+            <div class="max-w-7xl mx-auto px-6 w-full">
+                <div id="contactFormArea" class="grid lg:grid-cols-2 gap-16 items-start">
+                    <div class="reveal">
+                        <div class="text-accent text-sm font-semibold tracking-widest uppercase mb-4">Contact Us</div>
+                        <h2 class="section-title mb-6">Let's Start a Conversation</h2>
+                        <p class="text-muted leading-relaxed mb-10 max-w-md">Have questions about NexaFlow? Need enterprise pricing? Want to partner with us? We'd love to hear from you. Our team typically responds within 2 business hours.</p>
+                        <div class="space-y-6">
+                            <div class="flex items-start gap-4"><div class="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center text-accent flex-shrink-0"><i class="fa-solid fa-envelope"></i></div><div><div class="font-semibold text-sm mb-1">Email</div><div class="text-muted text-sm">contact@nexaflow.io</div></div></div>
+                            <div class="flex items-start gap-4"><div class="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center text-accent flex-shrink-0"><i class="fa-solid fa-location-dot"></i></div><div><div class="font-semibold text-sm mb-1">Office</div><div class="text-muted text-sm">DPS R.K. Puram<br>New Delhi, 110022</div></div></div>
+                            <div class="flex items-start gap-4"><div class="w-11 h-11 rounded-lg bg-accent/10 flex items-center justify-center text-accent flex-shrink-0"><i class="fa-solid fa-clock"></i></div><div><div class="font-semibold text-sm mb-1">Business Hours</div><div class="text-muted text-sm">Monday — Friday, 9am — 6pm IST</div></div></div>
+                        </div>
+                    </div>
+                    <div class="glass-card p-10 reveal" id="contactFormCard">
+                        <h3 class="font-display font-bold text-xl mb-8">Send Us a Message</h3>
+                        <form id="contactForm" onsubmit="handleContactSubmit(event)" novalidate>
+                            <div class="mb-6"><label class="form-label" for="contactName">Name</label><input type="text" id="contactName" class="form-input" placeholder="Your full name" autocomplete="name"><div class="error-text" id="contactNameError">Please enter your name.</div></div>
+                            <div class="mb-6"><label class="form-label" for="contactEmail">Email</label><input type="email" id="contactEmail" class="form-input" placeholder="you@example.com" autocomplete="email"><div class="error-text" id="contactEmailError">Please enter a valid email address.</div></div>
+                            <div class="mb-8"><label class="form-label" for="contactMessage">Message</label><textarea id="contactMessage" class="form-input" rows="5" placeholder="Tell us what you're looking for..." style="resize:vertical;"></textarea><div class="error-text" id="contactMessageError">Please enter a message.</div></div>
+                            <button type="submit" class="btn-primary w-full">Send Message</button>
+                        </form>
+                    </div>
+                </div>
+                <div id="contactSuccess" style="display:none;" class="mb-12">
+                    <div class="glass-card p-10 text-center relative overflow-hidden">
+                        <div id="contactConfetti" class="absolute inset-0 pointer-events-none"></div>
+                        <div class="success-check mx-auto mb-6"><i class="fa-solid fa-check"></i></div>
+                        <h3 class="font-display font-bold text-2xl mb-3 success-fade-in">Message Sent Successfully</h3>
+                        <p class="text-muted success-fade-in" style="animation-delay:0.45s;">Thank you for reaching out. We'll get back to you within 24 hours.</p>
+                    </div>
+                </div>
+                <div id="contactEntries" style="display:none;" class="mt-12">
+                    <h3 class="font-display font-bold text-xl mb-6 flex items-center gap-3"><i class="fa-solid fa-clock-rotate-left text-accent text-lg"></i>Submitted Messages</h3>
+                    <div id="contactEntriesList" class="space-y-4"></div>
+                    <div class="mt-8 text-center"><p class="text-muted mb-4">Do you want to submit another message?</p><button class="btn-secondary" onclick="showContactFormAgain()"><i class="fa-solid fa-plus mr-2"></i>Submit Another Message</button></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--                WAITLIST PAGE                    -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <section class="page-section" id="page-waitlist">
+        <div class="min-h-screen flex items-center pt-24 pb-16">
+            <div class="max-w-7xl mx-auto px-6 w-full">
+                <div class="grid lg:grid-cols-2 gap-16 items-center">
+                    <div class="reveal" id="waitlistPitch">
+                        <div class="text-accent text-sm font-semibold tracking-widest uppercase mb-4">Early Access</div>
+                        <h2 class="section-title mb-6">Be First in Line for the Future of Workflow</h2>
+                        <p class="text-muted leading-relaxed mb-8 max-w-md">Join over 12,000 teams on the NexaFlow waitlist. Early access members get priority onboarding, discounted pricing for the first year, and direct input on our product roadmap.</p>
+                        <div class="space-y-4 mb-8">
+                            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center text-secondary text-sm"><i class="fa-solid fa-check"></i></div><span class="text-sm">Priority onboarding with dedicated support</span></div>
+                            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center text-secondary text-sm"><i class="fa-solid fa-check"></i></div><span class="text-sm">40% discount for the first 12 months</span></div>
+                            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center text-secondary text-sm"><i class="fa-solid fa-check"></i></div><span class="text-sm">Vote on features and shape the roadmap</span></div>
+                            <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center text-secondary text-sm"><i class="fa-solid fa-check"></i></div><span class="text-sm">Exclusive access to the NexaFlow community</span></div>
+                        </div>
+                        <div class="glass-card p-5 inline-flex items-center gap-4" style="transform:none;">
+                            <div class="flex -space-x-2">
+                                <img src="https://picsum.photos/seed/wu1/32/32.jpg" class="w-8 h-8 rounded-full border-2 border-bg" alt="">
+                                <img src="https://picsum.photos/seed/wu2/32/32.jpg" class="w-8 h-8 rounded-full border-2 border-bg" alt="">
+                                <img src="https://picsum.photos/seed/wu3/32/32.jpg" class="w-8 h-8 rounded-full border-2 border-bg" alt="">
+                                <img src="https://picsum.photos/seed/wu4/32/32.jpg" class="w-8 h-8 rounded-full border-2 border-bg" alt="">
+                                <img src="https://picsum.photos/seed/wu5/32/32.jpg" class="w-8 h-8 rounded-full border-2 border-bg" alt="">
+                            </div>
+                            <div class="text-sm"><span class="text-accent font-bold">12,487</span> people on the waitlist</div>
+                        </div>
+                    </div>
+                    <div id="waitlistFormArea" class="reveal">
+                        <div class="glass-card p-10 relative overflow-hidden" id="waitlistFormCard">
+                            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-accent via-secondary to-accent"></div>
+                            <h3 class="font-display font-bold text-xl mb-2">Reserve Your Spot</h3>
+                            <p class="text-muted text-sm mb-8">No credit card required. We'll notify you when your spot is ready.</p>
+                            <form id="waitlistForm" onsubmit="handleWaitlistSubmit(event)" novalidate>
+                                <div class="mb-6"><label class="form-label" for="waitlistEmail">Email Address</label><input type="email" id="waitlistEmail" class="form-input" placeholder="you@example.com" autocomplete="email"><div class="error-text" id="waitlistEmailError">Please enter a valid email address.</div></div>
+                                <div class="mb-8"><label class="form-label">Would you like to receive updates?</label><div class="radio-group flex gap-3 mt-2"><label><input type="radio" name="updates" value="yes" checked>Yes, keep me informed</label><label><input type="radio" name="updates" value="no">No, just the launch email</label></div></div>
+                                <button type="submit" class="btn-primary w-full" id="waitlistSubmitBtn">Join the Waitlist</button>
+                            </form>
+                        </div>
+                        <div id="waitlistSuccess" style="display:none;">
+                            <div class="glass-card p-10 text-center relative overflow-hidden">
+                                <div id="waitlistConfetti" class="absolute inset-0 pointer-events-none"></div>
+                                <div class="success-check mx-auto mb-6"><i class="fa-solid fa-check"></i></div>
+                                <h3 class="font-display font-bold text-2xl mb-3 success-fade-in">You're Booked!</h3>
+                                <p class="text-muted success-fade-in mb-6" style="animation-delay:0.45s;">Your spot on the waitlist is confirmed. We'll reach out when it's your turn.</p>
+                                <div class="entry-card text-left success-fade-in" style="animation-delay:0.6s;" id="waitlistEntryDetails"></div>
+                                <div class="mt-8 pt-6 border-t border-border/40 success-fade-in" style="animation-delay:0.75s;"><div class="flex items-center justify-center gap-2 text-secondary text-sm font-semibold"><i class="fa-solid fa-circle-check"></i>You've already joined the waitlist. One entry per person.</div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--              AUTH MODAL (Login / Register)      -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <div id="authModal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(8,9,13,0.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;">
+        <div class="glass-card p-10 w-full max-w-md mx-4 relative" style="transform:none;">
+            <button onclick="closeAuthModal()" style="position:absolute;top:16px;right:20px;background:none;border:none;color:#71718a;font-size:1.4rem;cursor:pointer;">&times;</button>
+
+            <!-- Tab switcher -->
+            <div style="display:flex;gap:0;margin-bottom:2rem;border:1px solid #252836;border-radius:10px;overflow:hidden;">
+                <button id="tabLoginBtn"  onclick="switchAuthTab('login')"    style="flex:1;padding:12px;background:#f0a500;color:#08090d;font-weight:700;border:none;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:0.95rem;">Login</button>
+                <button id="tabRegisterBtn" onclick="switchAuthTab('register')" style="flex:1;padding:12px;background:transparent;color:#71718a;font-weight:600;border:none;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:0.95rem;">Register</button>
+            </div>
+
+            <!-- Login Form -->
+            <div id="authLoginForm">
+                <h3 style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;margin-bottom:1.5rem;">Welcome Back</h3>
+                <div style="margin-bottom:1.2rem;"><label class="form-label">Email</label><input type="email" id="loginEmail" class="form-input" placeholder="you@example.com"></div>
+                <div style="margin-bottom:1.8rem;"><label class="form-label">Password</label><input type="password" id="loginPassword" class="form-input" placeholder="Your password"></div>
+                <div id="loginError" style="display:none;color:#ef4444;font-size:0.85rem;margin-bottom:1rem;padding:10px 14px;background:rgba(239,68,68,0.08);border-radius:8px;border:1px solid rgba(239,68,68,0.2);"></div>
+                <button class="btn-primary w-full" onclick="handleLogin()">Sign In</button>
+            </div>
+
+            <!-- Register Form -->
+            <div id="authRegisterForm" style="display:none;">
+                <h3 style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;margin-bottom:1.5rem;">Create Account</h3>
+                <div style="margin-bottom:1rem;"><label class="form-label">Full Name</label><input type="text" id="regName" class="form-input" placeholder="Your name"></div>
+                <div style="margin-bottom:1rem;"><label class="form-label">Email</label><input type="email" id="regEmail" class="form-input" placeholder="you@example.com"></div>
+                <div style="margin-bottom:1rem;"><label class="form-label">Password <span style="color:#71718a;font-weight:400;">(min 6 chars)</span></label><input type="password" id="regPassword" class="form-input" placeholder="Create a password"></div>
+                <div style="margin-bottom:1rem;"><label class="form-label">Bio <span style="color:#71718a;font-weight:400;">(optional)</span></label><input type="text" id="regBio" class="form-input" placeholder="Tell us about yourself"></div>
+                <div style="margin-bottom:1.8rem;"><label class="form-label">Gender <span style="color:#71718a;font-weight:400;">(optional)</span></label>
+                    <select id="regGender" class="form-input" style="cursor:pointer;">
+                        <option value="prefer_not_to_say">Prefer not to say</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div id="registerError" style="display:none;color:#ef4444;font-size:0.85rem;margin-bottom:1rem;padding:10px 14px;background:rgba(239,68,68,0.08);border-radius:8px;border:1px solid rgba(239,68,68,0.2);"></div>
+                <button class="btn-primary w-full" onclick="handleRegister()">Create Account</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════ -->
+    <!--               TECH PULSE PAGE                   -->
+    <!-- ═══════════════════════════════════════════════ -->
+    <section class="page-section" id="page-techpulse">
+        <div class="min-h-screen pt-24 pb-16">
+            <div class="max-w-7xl mx-auto px-6">
+                <div class="text-center mb-12 reveal">
+                    <div class="text-secondary text-sm font-semibold tracking-widest uppercase mb-4">Tech Pulse</div>
+                    <h2 class="section-title mb-4">Latest Advancements in Tech</h2>
+                    <p class="section-subtitle mx-auto">Curated stories from around the world, powered by the HackerNews API. Stay informed about what's shaping the future.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 mb-8 reveal">
+                    <span class="text-sm text-muted font-semibold mr-2">Filter:</span>
+                    <button class="filter-pill active" data-filter="all" onclick="filterNews('all', this)">All Stories</button>
+                    <button class="filter-pill" data-filter="high" onclick="filterNews('high', this)">High Score (500+)</button>
+                    <button class="filter-pill" data-filter="medium" onclick="filterNews('medium', this)">Rising (100-499)</button>
+                    <button class="filter-pill" data-filter="recent" onclick="filterNews('recent', this)">Most Recent</button>
+                    <div class="ml-auto">
+                        <input type="text" id="newsSearch" class="form-input py-2 px-4 text-sm" placeholder="Search stories..." oninput="searchNews(this.value)" style="width: 220px;">
+                    </div>
+                </div>
+                <div id="newsLoading" class="flex flex-col items-center justify-center py-20">
+                    <div class="spinner mb-4"></div>
+                    <p class="text-muted text-sm">Fetching the latest tech stories...</p>
+                </div>
+                <div id="newsGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" style="display:none;"></div>
+                <div id="newsError" class="text-center py-20" style="display:none;">
+                    <i class="fa-solid fa-triangle-exclamation text-4xl text-accent mb-4"></i>
+                    <p class="text-muted">Failed to load stories. Please try again later.</p>
+                    <button class="btn-secondary mt-4" onclick="fetchTechNews()">Retry</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // ═══════════════════════════════════════
+        //  Particles
+        // ═══════════════════════════════════════
+        (function(){
+            const c=document.getElementById('particles');
+            for(let i=0;i<20;i++){
+                const p=document.createElement('div');p.className='particle';
+                const s=Math.random()*3+1;
+                p.style.width=s+'px';p.style.height=s+'px';
+                p.style.left=Math.random()*100+'%';
+                p.style.animationDuration=(Math.random()*20+15)+'s';
+                p.style.animationDelay=(Math.random()*15)+'s';
+                p.style.opacity=Math.random()*0.5+0.1;
+                c.appendChild(p);
+            }
+        })();
+
+        // ═══════════════════════════════════════
+        //  Page Navigation
+        // ═══════════════════════════════════════
+        let currentPage='home',isTransitioning=false;
+        function navigateTo(page){
+            if(page===currentPage||isTransitioning)return;
+            isTransitioning=true;
+            const ov=document.getElementById('pageOverlay');
+            const old=document.getElementById('page-'+currentPage);
+            const nw=document.getElementById('page-'+page);
+            document.querySelectorAll('.nav-link').forEach(l=>l.classList.toggle('active-link',l.dataset.page===page));
+            ov.className='page-overlay sweep-in';
+            setTimeout(()=>{
+                old.classList.remove('visible');
+                setTimeout(()=>{
+                    old.classList.remove('active');nw.classList.add('active');
+                    window.scrollTo({top:0,behavior:'instant'});
+                    requestAnimationFrame(()=>{nw.classList.add('visible');triggerReveals(nw);});
+                    ov.className='page-overlay sweep-out';
+                    setTimeout(()=>{ov.className='page-overlay';isTransitioning=false;},500);
+                },100);
+            },500);
+            currentPage=page;
+            if(page==='techpulse'&&!techNewsLoaded)fetchTechNews();
+        }
+        window.addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'home';if(h!==currentPage)navigateTo(h);});
+        window.addEventListener('DOMContentLoaded',()=>{const h=location.hash.slice(1);if(h&&h!=='home')navigateTo(h);});
+        function toggleMobileMenu(){document.getElementById('mobileMenu').classList.toggle('open');}
+
+        // ═══════════════════════════════════════
+        //  Scroll Reveal
+        // ═══════════════════════════════════════
+        const revealObserver=new IntersectionObserver(e=>{e.forEach(en=>{if(en.isIntersecting){en.target.classList.add('revealed');revealObserver.unobserve(en.target);}});},{threshold:0.1,rootMargin:'0px 0px -50px 0px'});
+        function triggerReveals(s){s.querySelectorAll('.reveal').forEach(el=>{el.classList.remove('revealed');revealObserver.observe(el);});}
+        triggerReveals(document.getElementById('page-home'));
+
+        // ═══════════════════════════════════════
+        //  Confetti
+        // ═══════════════════════════════════════
+        function spawnConfetti(id){
+            const c=document.getElementById(id);if(!c)return;
+            const colors=['#f0a500','#00d4aa','#ffcc40','#e4e4ed','#ff6b6b','#4ecdc4'];
+            for(let i=0;i<30;i++){
+                const d=document.createElement('div');d.className='confetti-dot';
+                d.style.background=colors[Math.floor(Math.random()*colors.length)];
+                d.style.left='50%';d.style.top='40%';
+                const a=Math.random()*Math.PI*2,dist=Math.random()*120+40;
+                const tx=Math.cos(a)*dist,ty=Math.sin(a)*dist;
+                d.style.opacity='1';d.style.transform='translate(0,0) scale(1)';
+                c.appendChild(d);
+                requestAnimationFrame(()=>{d.style.transition='all 0.7s cubic-bezier(0.25,0.46,0.45,0.94)';d.style.transform='translate('+tx+'px,'+ty+'px) scale(0.3)';d.style.opacity='0';});
+                setTimeout(()=>d.remove(),800);
+            }
+        }
+
+        // ═══════════════════════════════════════
+        //  Form Helpers
+        // ═══════════════════════════════════════
+        function isValidEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);}
+        function showError(i,e){document.getElementById(i).classList.add('error');document.getElementById(e).classList.add('show');}
+        function clearError(i,e){document.getElementById(i).classList.remove('error');document.getElementById(e).classList.remove('show');}
+        function escapeHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+        // ═══════════════════════════════════════
+        //  Contact Form
+        // ═══════════════════════════════════════
+        // ═══════════════════════════════════════
+        //  API Base URL — change this to your server
+        // ═══════════════════════════════════════
+        const API = 'http://localhost:3000';
+
+        // ═══════════════════════════════════════
+        //  Auth State
+        // ═══════════════════════════════════════
+        let currentUser = JSON.parse(localStorage.getItem('nf_user') || 'null');
+        let authToken   = localStorage.getItem('nf_token') || '';
+
+        function updateNavAuth(){
+            const btn  = document.getElementById('navAuthBtn');
+            const info = document.getElementById('navUserInfo');
+            const name = document.getElementById('navUserName');
+            if(currentUser){
+                btn.style.display='none';
+                info.style.display='flex';
+                name.textContent='Hi, '+currentUser.name.split(' ')[0]+'!';
+            } else {
+                btn.style.display='block';
+                info.style.display='none';
+            }
+        }
+        updateNavAuth();
+
+        function openAuthModal(){
+            document.getElementById('authModal').style.display='flex';
+            document.body.style.overflow='hidden';
+        }
+        function closeAuthModal(){
+            document.getElementById('authModal').style.display='none';
+            document.body.style.overflow='';
+            document.getElementById('loginError').style.display='none';
+            document.getElementById('registerError').style.display='none';
+        }
+        function switchAuthTab(tab){
+            const isLogin = tab==='login';
+            document.getElementById('authLoginForm').style.display    = isLogin?'block':'none';
+            document.getElementById('authRegisterForm').style.display = isLogin?'none':'block';
+            document.getElementById('tabLoginBtn').style.background    = isLogin?'#f0a500':'transparent';
+            document.getElementById('tabLoginBtn').style.color         = isLogin?'#08090d':'#71718a';
+            document.getElementById('tabRegisterBtn').style.background = isLogin?'transparent':'#f0a500';
+            document.getElementById('tabRegisterBtn').style.color      = isLogin?'#71718a':'#08090d';
+        }
+
+        async function handleLogin(){
+            const email    = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const errEl    = document.getElementById('loginError');
+            errEl.style.display='none';
+            try {
+                const res  = await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+                const data = await res.json();
+                if(!res.ok) { errEl.textContent=data.error||'Login failed'; errEl.style.display='block'; return; }
+                authToken   = data.token;
+                currentUser = data.user;
+                localStorage.setItem('nf_token', authToken);
+                localStorage.setItem('nf_user',  JSON.stringify(currentUser));
+                updateNavAuth();
+                closeAuthModal();
+            } catch(e){ errEl.textContent='Cannot reach server. Is it running?'; errEl.style.display='block'; }
+        }
+
+        async function handleRegister(){
+            const name     = document.getElementById('regName').value.trim();
+            const email    = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const bio      = document.getElementById('regBio').value.trim();
+            const gender   = document.getElementById('regGender').value;
+            const errEl    = document.getElementById('registerError');
+            errEl.style.display='none';
+            if(!name||!email||!password){ errEl.textContent='Name, email and password are required'; errEl.style.display='block'; return; }
+            try {
+                const res  = await fetch(API+'/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password,bio,gender})});
+                const data = await res.json();
+                if(!res.ok){ errEl.textContent=data.error||'Registration failed'; errEl.style.display='block'; return; }
+                authToken   = data.token;
+                currentUser = data.user;
+                localStorage.setItem('nf_token', authToken);
+                localStorage.setItem('nf_user',  JSON.stringify(currentUser));
+                updateNavAuth();
+                closeAuthModal();
+            } catch(e){ errEl.textContent='Cannot reach server. Is it running?'; errEl.style.display='block'; }
+        }
+
+        function handleLogout(){
+            authToken   = '';
+            currentUser = null;
+            localStorage.removeItem('nf_token');
+            localStorage.removeItem('nf_user');
+            updateNavAuth();
+        }
+
+        // ═══════════════════════════════════════
+        //  Contact Form — API connected
+        // ═══════════════════════════════════════
+        let contactSubmissions=[];
+        async function handleContactSubmit(e){
+            e.preventDefault();let valid=true;
+            const n=document.getElementById('contactName').value.trim();
+            const em=document.getElementById('contactEmail').value.trim();
+            const m=document.getElementById('contactMessage').value.trim();
+            clearError('contactName','contactNameError');clearError('contactEmail','contactEmailError');clearError('contactMessage','contactMessageError');
+            if(!n){showError('contactName','contactNameError');valid=false;}
+            if(!em||!isValidEmail(em)){showError('contactEmail','contactEmailError');valid=false;}
+            if(!m){showError('contactMessage','contactMessageError');valid=false;}
+            if(valid){
+                const btn=document.querySelector('#contactForm button[type=submit]');
+                btn.disabled=true;btn.textContent='Sending...';
+                try {
+                    const headers={'Content-Type':'application/json'};
+                    if(authToken) headers['Authorization']='Bearer '+authToken;
+                    const res=await fetch(API+'/message',{method:'POST',headers,body:JSON.stringify({name:n,email:em,message:m})});
+                    const data=await res.json();
+                    if(!res.ok) throw new Error(data.error||'Failed');
+                    contactSubmissions.unshift({name:n,email:em,message:m,time:new Date(),id:data.data._id});
+                    document.getElementById('contactFormCard').style.display='none';
+                    document.getElementById('contactSuccess').style.display='block';
+                    spawnConfetti('contactConfetti');
+                    renderContactEntries();
+                    document.getElementById('contactForm').reset();
+                    // If logged in, load their messages from server too
+                    if(currentUser) loadUserMessages();
+                } catch(err){
+                    alert('Could not send message: '+err.message+'. Make sure the server is running.');
+                }
+                btn.disabled=false;btn.textContent='Send Message';
+            }
+        }
+        function renderContactEntries(){
+            const c=document.getElementById('contactEntriesList');
+            document.getElementById('contactEntries').style.display='block';c.innerHTML='';
+            contactSubmissions.forEach((en,i)=>{
+                const ts=en.time instanceof Date ? en.time.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' — '+en.time.toLocaleDateString() : new Date(en.createdAt||en.time).toLocaleString();
+                const d=document.createElement('div');d.className='entry-card';d.style.animationDelay=(i*0.1)+'s';
+                d.innerHTML='<div class="flex items-center justify-between mb-4"><span class="text-xs font-semibold text-accent tracking-wide">MSG #'+(contactSubmissions.length-i)+'</span><span class="text-xs text-muted">'+ts+'</span></div><div class="grid sm:grid-cols-2 gap-4 mb-4"><div><div class="entry-label">Name</div><div class="entry-value">'+escapeHtml(en.name)+'</div></div><div><div class="entry-label">Email</div><div class="entry-value">'+escapeHtml(en.email)+'</div></div></div><div><div class="entry-label">Message</div><div class="entry-value">'+escapeHtml(en.message)+'</div></div>';
+                c.appendChild(d);
+            });
+        }
+        async function loadUserMessages(){
+            if(!currentUser) return;
+            try {
+                const res=await fetch(API+'/message/'+currentUser.id);
+                const data=await res.json();
+                if(data.messages && data.messages.length>0){
+                    contactSubmissions=data.messages;
+                    document.getElementById('contactEntries').style.display='block';
+                    renderContactEntries();
+                }
+            } catch(e){ console.log('Could not load messages from server'); }
+        }
+        function showContactFormAgain(){
+            document.getElementById('contactSuccess').style.display='none';
+            document.getElementById('contactFormCard').style.display='block';
+            const fc=document.getElementById('contactFormCard');
+            fc.style.opacity='0';fc.style.transform='translateY(20px)';
+            requestAnimationFrame(()=>{fc.style.transition='opacity 0.5s ease,transform 0.5s ease';fc.style.opacity='1';fc.style.transform='translateY(0)';});
+            document.getElementById('contactFormArea').scrollIntoView({behavior:'smooth',block:'start'});
+        }
+        ['contactName','contactEmail','contactMessage'].forEach(id=>{document.getElementById(id).addEventListener('input',function(){clearError(id,id+'Error');});});
+
+        // ═══════════════════════════════════════
+        //  Waitlist Form
+        // ═══════════════════════════════════════
+        let waitlistSubmitted=false;
+        function handleWaitlistSubmit(e){
+            e.preventDefault();if(waitlistSubmitted)return;
+            let valid=true;
+            const em=document.getElementById('waitlistEmail').value.trim();
+            const ur=document.querySelector('input[name="updates"]:checked');
+            const uv=ur?ur.value:'';
+            clearError('waitlistEmail','waitlistEmailError');
+            if(!em||!isValidEmail(em)){showError('waitlistEmail','waitlistEmailError');valid=false;}
+            if(!uv)valid=false;
+            if(valid){
+                waitlistSubmitted=true;
+                const ut=uv==='yes'?'Yes, keep me informed':'No, just the launch email';
+                document.getElementById('waitlistFormCard').style.display='none';
+                document.getElementById('waitlistSuccess').style.display='block';
+                document.getElementById('waitlistEntryDetails').innerHTML='<div class="grid gap-4"><div><div class="entry-label">Email</div><div class="entry-value">'+escapeHtml(em)+'</div></div><div><div class="entry-label">Receive Updates</div><div class="entry-value">'+ut+'</div></div><div><div class="entry-label">Status</div><div class="entry-value text-secondary font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Confirmed</div></div></div>';
+                spawnConfetti('waitlistConfetti');
+                document.getElementById('waitlistForm').reset();
+                document.querySelector('input[name="updates"][value="yes"]').checked=true;
+                document.getElementById('waitlistPitch').querySelector('h2').textContent="You're on the List!";
+                document.getElementById('waitlistPitch').querySelector('p').textContent='Your early access spot is confirmed. We\'ll email you as soon as it\'s your turn. Spread the word and climb the priority queue.';
+            }
+        }
+        document.getElementById('waitlistEmail').addEventListener('input',function(){clearError('waitlistEmail','waitlistEmailError');});
+
+        // ═══════════════════════════════════════
+        //  Tech Pulse — HackerNews API
+        // ═══════════════════════════════════════
+        let techNewsLoaded=false;
+        let allStories=[];
+        let currentFilter='all';
+        let currentSearch='';
+
+        async function fetchTechNews(){
+            const loading=document.getElementById('newsLoading');
+            const grid=document.getElementById('newsGrid');
+            const errorEl=document.getElementById('newsError');
+            loading.style.display='flex';grid.style.display='none';errorEl.style.display='none';
+            try{
+                const topRes=await fetch('https://hacker-news.firebaseio.com/v0/topstories.json');
+                const topIds=await topRes.json();
+                const storyPromises=topIds.slice(0,30).map(id=>
+                    fetch('https://hacker-news.firebaseio.com/v0/item/'+id+'.json').then(r=>r.json())
+                );
+                const stories=await Promise.all(storyPromises);
+                allStories=stories.filter(s=>s&&s.title);
+                techNewsLoaded=true;
+                applyNewsFilters();
+                loading.style.display='none';grid.style.display='grid';
+            }catch(err){
+                console.error('Failed to fetch news:',err);
+                loading.style.display='none';errorEl.style.display='block';
+            }
+        }
+
+        function filterNews(filter,btn){
+            currentFilter=filter;
+            document.querySelectorAll('[data-filter]').forEach(p=>p.classList.remove('active'));
+            btn.classList.add('active');
+            applyNewsFilters();
+        }
+
+        function searchNews(query){
+            currentSearch=query.toLowerCase().trim();
+            applyNewsFilters();
+        }
+
+        function applyNewsFilters(){
+            let filtered=[...allStories];
+            if(currentSearch){
+                filtered=filtered.filter(s=>
+                    s.title.toLowerCase().includes(currentSearch)||
+                    (s.by&&s.by.toLowerCase().includes(currentSearch))
+                );
+            }
+            switch(currentFilter){
+                case'high':filtered=filtered.filter(s=>s.score>=500);break;
+                case'medium':filtered=filtered.filter(s=>s.score>=100&&s.score<500);break;
+                case'recent':filtered.sort((a,b)=>b.time-a.time);break;
+                default:filtered.sort((a,b)=>(b.score||0)-(a.score||0));
+            }
+            renderNews(filtered);
+        }
+
+        function renderNews(stories){
+            const grid=document.getElementById('newsGrid');
+            grid.innerHTML='';
+            if(stories.length===0){
+                grid.innerHTML='<div class="col-span-full text-center py-12 text-muted">No stories match your criteria. Try a different filter or search term.</div>';
+                return;
+            }
+            stories.forEach((story)=>{
+                const timeAgo=getTimeAgo(story.time);
+                const scoreColor=story.score>=500?'bg-accent/10 text-accent':story.score>=100?'bg-secondary/10 text-secondary':'bg-surface text-muted';
+                const scoreTag=story.score>=500?'Hot':story.score>=100?'Rising':'New';
+                const card=document.createElement('article');
+                card.className='news-card';
+                card.innerHTML=
+                    '<div class="flex items-center gap-2 flex-wrap">'+
+                        '<span class="news-tag '+scoreColor+'">'+scoreTag+' &middot; '+(story.score||0)+' pts</span>'+
+                        '<span class="text-xs text-muted">'+timeAgo+'</span>'+
+                    '</div>'+
+                    '<h3 class="font-semibold text-sm leading-snug" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">'+escapeHtml(story.title)+'</h3>'+
+                    '<div class="flex items-center gap-2 text-xs text-muted mt-auto">'+
+                        '<i class="fa-solid fa-user text-[10px]"></i><span>'+escapeHtml(story.by||'Anonymous')+'</span>'+
+                        (story.descendants!=null?'<span class="ml-auto flex items-center gap-1"><i class="fa-solid fa-comment text-[10px]"></i> '+story.descendants+'</span>':'')+
+                    '</div>'+
+                    (story.url?'<a href="'+escapeHtml(story.url)+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-secondary hover:text-accent transition-colors mt-1"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Read original</a>':'');
+                grid.appendChild(card);
+            });
+        }
+
+        function getTimeAgo(unixTime){
+            const diff=Math.floor(Date.now()/1000)-unixTime;
+            if(diff<60)return'just now';
+            if(diff<3600)return Math.floor(diff/60)+'m ago';
+            if(diff<86400)return Math.floor(diff/3600)+'h ago';
+            return Math.floor(diff/86400)+'d ago';
+        }
+
+        // ═══════════════════════════════════════
+        //  WEBSOCKET — for UPDATE /notes/:id
+        // ═══════════════════════════════════════
+        let socket = null;
+        let wsReady = false;
+
+        function connectWebSocket() {
+            // Connect to the same server but via WebSocket protocol
+            const wsUrl = 'ws://localhost:3000';
+            socket = new WebSocket(wsUrl);
+
+            socket.onopen = function() {
+                wsReady = true;
+                console.log('🔌 WebSocket connected');
+            };
+
+            socket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                console.log('📨 WebSocket message:', data);
+
+                // If another tab updated a message, show a toast
+                if (data.type === 'notes_updated_broadcast') {
+                    showWsToast('A message was updated live: ' + data.data.status);
+                }
+            };
+
+            socket.onclose = function() {
+                wsReady = false;
+                console.log('🔌 WebSocket disconnected. Reconnecting in 3s...');
+                setTimeout(connectWebSocket, 3000); // auto-reconnect
+            };
+
+            socket.onerror = function(err) {
+                console.log('WebSocket error — server may not be running');
+            };
+        }
+
+        // Call this to update notes on a message via WebSocket
+        function updateNoteViaWebSocket(messageId, notes, status) {
+            return new Promise((resolve, reject) => {
+                if (!socket || !wsReady) {
+                    reject('WebSocket not connected');
+                    return;
+                }
+                if (!authToken) {
+                    reject('You must be logged in to update notes');
+                    return;
+                }
+
+                // Send the update request to the server
+                socket.send(JSON.stringify({
+                    type: 'update_notes',
+                    id: messageId,
+                    notes: notes,
+                    status: status,
+                    token: authToken       // send JWT so server can verify
+                }));
+
+                // Listen for the server's response
+                const handler = function(event) {
+                    const data = JSON.parse(event.data);
+                    if (data.type === 'notes_updated') {
+                        socket.removeEventListener('message', handler);
+                        resolve(data);
+                    } else if (data.type === 'error') {
+                        socket.removeEventListener('message', handler);
+                        reject(data.message);
+                    }
+                };
+                socket.addEventListener('message', handler);
+            });
+        }
+
+        // Small toast notification for live updates
+        function showWsToast(msg) {
+            const t = document.createElement('div');
+            t.textContent = '🔌 ' + msg;
+            t.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#11131a;border:1px solid #00d4aa;color:#00d4aa;padding:12px 20px;border-radius:10px;font-size:0.85rem;z-index:9999;animation:successFade 0.3s ease forwards;';
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 4000);
+        }
+
+        // Connect WebSocket when page loads
+        connectWebSocket();
+    </script>
+</body>
+</html>
